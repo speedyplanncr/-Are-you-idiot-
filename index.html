@@ -4,143 +4,437 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Special Question</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
     <style>
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        :root {
+            --bg-1: #1e1b4b;
+            --bg-2: #0f172a;
+            --ink: #f8fafc;
+            --muted: #94a3b8;
+            --yes-1: #10b981;
+            --yes-2: #059669;
+            --no-1: #f43f5e;
+            --no-2: #e11d48;
+            --ring-1: #818cf8;
+            --ring-2: #f472b6;
+            --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
+
+        html, body {
+            height: 100%;
+        }
+
         body {
-            background: radial-gradient(circle at center, #1e1b4b 0%, #0f172a 100%);
-            color: #f8fafc;
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at center, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: var(--ink);
+            font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
             overflow: hidden;
             perspective: 1000px;
+            -webkit-tap-highlight-color: transparent;
         }
 
+        /* ---------- Background: aurora + grid + grain ---------- */
+        .aurora {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .aurora i {
+            position: absolute;
+            width: 60vmax;
+            height: 60vmax;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.55;
+            mix-blend-mode: screen;
+            will-change: transform;
+        }
+
+        .aurora i:nth-child(1) {
+            background: radial-gradient(circle, #6366f1 0%, transparent 65%);
+            top: -20vmax;
+            left: -15vmax;
+            animation: drift1 18s ease-in-out infinite alternate;
+        }
+
+        .aurora i:nth-child(2) {
+            background: radial-gradient(circle, #ec4899 0%, transparent 65%);
+            bottom: -25vmax;
+            right: -15vmax;
+            opacity: 0.4;
+            animation: drift2 22s ease-in-out infinite alternate;
+        }
+
+        .aurora i:nth-child(3) {
+            background: radial-gradient(circle, #06b6d4 0%, transparent 65%);
+            top: 30%;
+            left: 45%;
+            width: 40vmax;
+            height: 40vmax;
+            opacity: 0.3;
+            animation: drift3 26s ease-in-out infinite alternate;
+        }
+
+        @keyframes drift1 { to { transform: translate(25vmax, 18vmax) scale(1.15); } }
+        @keyframes drift2 { to { transform: translate(-22vmax, -20vmax) scale(1.2); } }
+        @keyframes drift3 { to { transform: translate(-30vmax, 12vmax) scale(0.8); } }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+            background-size: 52px 52px;
+            -webkit-mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
+            mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
+        }
+
+        .grain {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.07;
+            mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        }
+
+        /* ---------- Card ---------- */
         .card {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 50px 35px;
-            border-radius: 30px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 
-                        inset 0 1px 1px rgba(255, 255, 255, 0.1);
-            text-align: center;
-            max-width: 400px;
-            width: 90%;
+            --rx: 0deg;
+            --ry: 0deg;
+            --c1: var(--ring-1);
+            --c2: var(--ring-2);
             position: relative;
-            transform: translateY(0);
-            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease;
+            z-index: 2;
+            width: 90%;
+            max-width: 420px;
+            padding: 56px 36px 50px;
+            border-radius: 32px;
+            text-align: center;
+            background:
+                linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 45%),
+                rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(24px) saturate(150%);
+            -webkit-backdrop-filter: blur(24px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow:
+                0 35px 70px -20px rgba(0, 0, 0, 0.75),
+                0 0 80px -20px rgba(99, 102, 241, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.18);
+            transform: rotateX(var(--ry)) rotateY(var(--rx));
+            transition: transform 0.25s ease-out, box-shadow 0.8s ease;
+            transform-style: preserve-3d;
+            animation: cardIn 1.1s var(--ease-out) both;
         }
 
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8), 
-                        0 0 30px rgba(99, 102, 241, 0.1);
+        /* rotating gradient ring */
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            padding: 1.5px;
+            background: conic-gradient(from var(--angle), transparent 0 50%, var(--c1) 68%, var(--c2) 84%, transparent 100%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            animation: spin 7s linear infinite;
+            pointer-events: none;
+        }
+
+        /* soft light that follows the pointer */
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.10), transparent 60%);
+            pointer-events: none;
+        }
+
+        @keyframes spin { to { --angle: 360deg; } }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(40px) scale(0.92) rotateX(12deg); filter: blur(8px); }
+            to   { opacity: 1; transform: rotateX(var(--ry)) rotateY(var(--rx)); filter: blur(0); }
+        }
+
+        /* ---------- Badge + headline ---------- */
+        .badge {
+            width: 84px;
+            height: 84px;
+            margin: -96px auto 26px;
+            display: grid;
+            place-items: center;
+            font-size: 2.6rem;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, #4f46e5, #1e1b4b 70%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow:
+                0 12px 30px -6px rgba(99, 102, 241, 0.7),
+                0 0 0 8px rgba(99, 102, 241, 0.08),
+                inset 0 2px 6px rgba(255, 255, 255, 0.25);
+            animation: bob 3.2s ease-in-out infinite;
+            transform: translateZ(40px);
+        }
+
+        @keyframes bob {
+            0%, 100% { transform: translateZ(40px) translateY(0) rotate(-4deg); }
+            50%      { transform: translateZ(40px) translateY(-9px) rotate(4deg); }
         }
 
         h1 {
-            font-size: 2rem;
-            margin-bottom: 40px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            background: linear-gradient(to right, #ffffff, #94a3b8);
+            font-family: 'Unbounded', 'Manrope', system-ui, sans-serif;
+            font-size: clamp(1.7rem, 7.2vw, 2.25rem);
+            line-height: 1.2;
+            margin-bottom: 44px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(100deg, #ffffff 0%, #c7d2fe 30%, #f9a8d4 55%, #ffffff 80%);
+            background-size: 220% 100%;
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
-            transition: all 0.4s ease;
+            animation: shimmer 6s ease-in-out infinite;
+            transform: translateZ(25px);
         }
 
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50%      { background-position: 100% 50%; }
+        }
+
+        /* ---------- Buttons ---------- */
         .btn-container {
             display: flex;
             justify-content: center;
             gap: 20px;
             align-items: center;
             position: relative;
-            min-height: 70px;
+            min-height: 76px;
+            transform: translateZ(30px);
         }
 
         button {
-            padding: 14px 32px;
+            position: relative;
+            overflow: hidden;
+            padding: 15px 34px;
+            font-family: inherit;
             font-size: 1.05rem;
-            font-weight: 600;
+            font-weight: 700;
+            letter-spacing: 0.01em;
             border: none;
-            border-radius: 16px;
+            border-radius: 18px;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             outline: none;
-            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: transform 0.45s var(--ease-pop), opacity 0.35s ease, box-shadow 0.3s ease, filter 0.3s ease;
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        button:focus-visible {
+            box-shadow: 0 0 0 3px var(--bg-2), 0 0 0 6px #c7d2fe;
+        }
+
+        /* glossy top highlight */
+        button::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 55%);
+            pointer-events: none;
+        }
+
+        /* light sweep */
+        button::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -80%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            transform: skewX(-20deg);
+            pointer-events: none;
         }
 
         #yesBtn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            background: linear-gradient(135deg, var(--yes-1) 0%, var(--yes-2) 100%);
             color: white;
-            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.5);
+            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.12);
             z-index: 2;
         }
 
-        #yesBtn:hover {
-            transform: scale(1.08);
-            box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.7);
+        #yesBtn::after {
+            animation: sweep 3.6s ease-in-out 1.2s infinite;
         }
 
-        #yesBtn:active {
-            transform: scale(0.95);
+        @keyframes sweep {
+            0%        { left: -80%; }
+            35%, 100% { left: 160%; }
         }
+
+        #yesBtn:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 16px 34px -6px rgba(16, 185, 129, 0.8), inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+        }
+
+        #yesBtn:active { filter: brightness(0.95); }
 
         #noBtn {
-            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            background: linear-gradient(135deg, var(--no-1) 0%, var(--no-2) 100%);
             color: white;
-            box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.5);
-            position: relative;
+            box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.5), inset 0 -3px 0 rgba(0, 0, 0, 0.12);
             z-index: 1;
         }
 
+        #noBtn:hover::after { animation: sweep 0.9s ease-out; }
+
+        /* pulse ring that calls attention to Yes */
+        #yesBtn.pulse {
+            animation: pulse 2.2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+            0%   { box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.55), 0 0 0 0 rgba(52, 211, 153, 0.55); }
+            70%  { box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.55), 0 0 0 20px rgba(52, 211, 153, 0); }
+            100% { box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.55), 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+
+        /* ---------- Poof particles when "No" is pressed ---------- */
+        .puff {
+            position: fixed;
+            z-index: 20;
+            width: 9px;
+            height: 9px;
+            margin: -4.5px 0 0 -4.5px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(circle, #fda4af, #f43f5e);
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.8);
+            animation: puff 0.7s var(--ease-out) forwards;
+        }
+
+        @keyframes puff {
+            from { transform: translate(0, 0) scale(1); opacity: 1; }
+            to   { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+
+        /* ---------- Success state ---------- */
+        .card.won {
+            --c1: #34d399;
+            --c2: #fbbf24;
+            box-shadow:
+                0 35px 70px -20px rgba(0, 0, 0, 0.75),
+                0 0 110px -10px rgba(52, 211, 153, 0.55),
+                inset 0 1px 1px rgba(255, 255, 255, 0.18);
+        }
+
         .success-box {
+            padding: 14px 0 6px;
             animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
 
         .success-text {
-            font-size: 2.3rem;
-            background: linear-gradient(135deg, #34d399, #6ee7b7);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-family: 'Unbounded', 'Manrope', system-ui, sans-serif;
+            font-size: clamp(1.7rem, 7vw, 2.3rem);
+            line-height: 1.25;
             font-weight: 800;
-            text-shadow: 0 0 30px rgba(52, 211, 153, 0.3);
-            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #34d399, #6ee7b7 45%, #fde68a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 22px rgba(52, 211, 153, 0.35));
+            margin-bottom: 14px;
         }
 
         .sub-text {
-            font-size: 1rem;
-            color: #94a3b8;
+            display: inline-block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #a7f3d0;
+            padding: 7px 18px;
+            border-radius: 999px;
+            background: rgba(52, 211, 153, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.3);
             opacity: 0;
             animation: fadeIn 0.5s ease 0.4s forwards;
         }
 
         @keyframes bounceIn {
-            0% { transform: scale(0.3); opacity: 0; }
-            50% { transform: scale(1.05); }
-            70% { transform: scale(0.95); }
+            0%   { transform: scale(0.3); opacity: 0; }
+            50%  { transform: scale(1.05); }
+            70%  { transform: scale(0.95); }
             100% { transform: scale(1); opacity: 1; }
         }
 
-        @keyframes fadeIn {
-            to { opacity: 1; }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        canvas.confetti {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        @media (max-width: 380px) {
+            .card { padding: 52px 22px 42px; }
+            button { padding: 14px 26px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
 <body>
 
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="grid" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
     <div class="card" id="card">
+        <div class="badge" aria-hidden="true">🤨</div>
         <h1 id="question">Are you an idiot?</h1>
         <div class="btn-container" id="container">
-            <button id="yesBtn" onclick="sayYes()">Yes</button>
-            <button id="noBtn" onclick="shrinkNo()" ontouchstart="shrinkNo()">No</button>
+            <button id="yesBtn" class="pulse" onclick="sayYes()">Yes</button>
+            <button id="noBtn" onclick="shrinkNo()">No</button>
         </div>
     </div>
 
@@ -148,17 +442,21 @@
         let scaleVal = 1;
         let clickCount = 0;
 
+        const card = document.getElementById('card');
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+
+        /* "No" gets smaller and spins on every press, "Yes" keeps growing */
         function shrinkNo() {
             scaleVal -= 0.25;
             clickCount++;
-            const noBtn = document.getElementById('noBtn');
-            const yesBtn = document.getElementById('yesBtn');
-            
+
+            puff(noBtn);
+
             if (scaleVal > 0) {
                 noBtn.style.transform = `scale(${scaleVal}) rotate(${clickCount * 15}deg)`;
                 noBtn.style.opacity = scaleVal;
-                // თანდათან "Yes" ღილაკიც იზრდება, რომ სრული ყურადღება მიიქციოს
-                yesBtn.style.transform = `scale(${1 + (clickCount * 0.1)} )`;
+                yesBtn.style.transform = `scale(${1 + clickCount * 0.1})`;
             } else {
                 noBtn.style.display = 'none';
                 yesBtn.style.transform = 'scale(1.2)';
@@ -166,13 +464,100 @@
         }
 
         function sayYes() {
-            const card = document.getElementById('card');
+            card.classList.add('won');
             card.innerHTML = `
                 <div class="success-box">
                     <div class="success-text">Hahah, I Knew It! 😂</div>
                     <div class="sub-text">good job</div>
                 </div>
             `;
+            confetti();
+        }
+
+        /* small burst of dots around the "No" button */
+        function puff(el) {
+            const r = el.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            for (let i = 0; i < 10; i++) {
+                const p = document.createElement('span');
+                const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.5;
+                const d = 34 + Math.random() * 34;
+                p.className = 'puff';
+                p.style.left = cx + 'px';
+                p.style.top = cy + 'px';
+                p.style.setProperty('--dx', Math.cos(a) * d + 'px');
+                p.style.setProperty('--dy', Math.sin(a) * d + 'px');
+                p.addEventListener('animationend', () => p.remove());
+                document.body.appendChild(p);
+            }
+        }
+
+        /* confetti burst on "Yes" */
+        function confetti() {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const cv = document.createElement('canvas');
+            cv.className = 'confetti';
+            document.body.appendChild(cv);
+
+            const ctx = cv.getContext('2d');
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const W = (cv.width = innerWidth * dpr);
+            const H = (cv.height = innerHeight * dpr);
+            const colors = ['#34d399', '#6ee7b7', '#fbbf24', '#f472b6', '#818cf8', '#38bdf8', '#ffffff'];
+
+            const parts = Array.from({ length: 190 }, () => ({
+                x: W / 2,
+                y: H * 0.55,
+                vx: (Math.random() - 0.5) * 30 * dpr,
+                vy: (-Math.random() * 24 - 6) * dpr,
+                g: 0.55 * dpr,
+                w: (6 + Math.random() * 8) * dpr,
+                h: (4 + Math.random() * 6) * dpr,
+                r: Math.random() * 6.28,
+                vr: (Math.random() - 0.5) * 0.4,
+                c: colors[(Math.random() * colors.length) | 0]
+            }));
+
+            const start = performance.now();
+
+            (function frame(now) {
+                ctx.clearRect(0, 0, W, H);
+                let alive = 0;
+                for (const p of parts) {
+                    p.vx *= 0.985;
+                    p.vy = p.vy * 0.985 + p.g;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.r += p.vr;
+                    if (p.y < H + 40) alive++;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.r);
+                    ctx.fillStyle = p.c;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                }
+                if (alive && now - start < 6000) {
+                    requestAnimationFrame(frame);
+                } else {
+                    cv.remove();
+                }
+            })(start);
+        }
+
+        /* gentle 3D tilt + light that follows the pointer */
+        if (window.matchMedia('(hover: hover)').matches) {
+            window.addEventListener('pointermove', (e) => {
+                const nx = e.clientX / innerWidth - 0.5;
+                const ny = e.clientY / innerHeight - 0.5;
+                card.style.setProperty('--rx', nx * 10 + 'deg');
+                card.style.setProperty('--ry', ny * -10 + 'deg');
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', e.clientX - r.left + 'px');
+                card.style.setProperty('--my', e.clientY - r.top + 'px');
+            });
         }
     </script>
 
